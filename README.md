@@ -1,6 +1,5 @@
 # Inside the Computer — Power On, Type to RAM & Save to SSD
 
-A focused, interactive simulation styled directly after [`ayan-1829/inside-the-computer`](https://github.com/ayan-1829/inside-the-computer) showing 3 core flows:
 
 1. **Power On Walkthrough (Standby → Desktop Ready):**
    - Standby power (blue) → Power Button signal (amber) → PSU main power rails (12V/5V/3.3V) → BIOS check (POST) → Find OS on SSD → Load OS into RAM → Monitor Desktop Ready!
