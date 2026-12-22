@@ -16,4 +16,4 @@
    - Turn the PC back **ON** and click **Open** on your saved file to load it back from **SSD → RAM → Monitor**.
 
 ## How to Run
-Open [`index.html`](index.html) directly in any browser!
+Open [`https://masrur-siam.github.io/InsideTheComputer/`](https://masrur-siam.github.io/InsideTheComputer/) directly in any browser!
