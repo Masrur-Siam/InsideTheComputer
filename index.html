@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inside the Computer — Power On, Type to RAM &amp; Save to SSD</title>
+<meta name="description" content="Interactive simulation showing how a computer powers on, how typing saves characters in RAM, and how saving stores files permanently on the SSD.">
+<meta name="color-scheme" content="light dark">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500&family=JetBrains+Mono:wght@400;600;700;800&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/pc-sim.css">
+<script>
+  try {
+    var t = localStorage.getItem('itc-mini-theme');
+    document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  } catch (e) {}
+</script>
+</head>
+<body>
+<!-- Shared SVG gradients (matching ayan-1829/inside-the-computer) -->
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="g-panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g-panel-a)"/><stop offset="1" style="stop-color:var(--g-panel-b)"/></linearGradient>
+    <linearGradient id="g-board" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g-board-a)"/><stop offset="1" style="stop-color:var(--g-board-b)"/></linearGradient>
+    <linearGradient id="g-on" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g-on-a)"/><stop offset="1" style="stop-color:var(--g-on-b)"/></linearGradient>
+    <radialGradient id="g-led" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#FFE7A8"/><stop offset=".55" style="stop-color:var(--signal)"/><stop offset="1" stop-color="#C77F00"/></radialGradient>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#16654F"/>
+        <rect x="14" y="14" width="36" height="36" rx="5" fill="#0D0D0D"/>
+        <path d="M24 8v6M32 8v6M40 8v6M24 50v6M32 50v6M40 50v6M8 24h6M8 32h6M8 40h6M50 24h6M50 32h6M50 40h6" stroke="#0D0D0D" stroke-width="3" stroke-linecap="round"/>
+        <text x="32" y="34" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="800" font-family="Arial, sans-serif" fill="#F7C45A">PC</text>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">Inside the Computer</span>
+        <span class="brand-tag">Power On → Type to RAM → Save to SSD</span>
+      </div>
+    </div>
+
+    <div class="legend-top" aria-label="Wire color key">
+      <span class="lg"><i class="pow"></i>Power (Electricity)</span>
+      <span class="lg"><i class="sig"></i>Signal / Keystroke</span>
+      <span class="lg"><i class="dat"></i>Data / Saved File</span>
+    </div>
+
+    <button class="btn icon" id="btn-theme" type="button" aria-label="Switch theme"></button>
+  </header>
+
+  <!-- Main Split Layout (68% Stage / 32% Info & Live Test Panel) -->
+  <main class="main">
+    <!-- Left: Interactive PC Stage -->
+    <div class="stage-col">
+      <!-- Live Caption / Status Banner -->
+      <div class="caption-bar" id="caption-bar" role="status" aria-live="polite">
+        <span class="step-badge" id="step-badge">STANDBY</span>
+        <span class="cap-text" id="cap-text">Press <b>Power On</b> (or click the glowing button on the tower) to watch how a computer starts!</span>
+        <span class="pwr-pill off" id="pwr-pill">OFF</span>
+      </div>
+
+      <!-- Interactive SVG Computer Desk & Cutaway Tower -->
+      <section class="stage" id="stage" aria-label="Interactive computer power-on, typing, and saving simulation">
+        <svg id="pc-svg" class="scene" viewBox="0 0 1000 540" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Desktop PC cutaway diagram">
+          <!-- Desk surface -->
+          <rect x="20" y="476" width="960" height="18" rx="9" class="m-desk" />
+          <line x1="20" y1="478" x2="980" y2="478" stroke="var(--line)" stroke-width="1.5" />
+
+          <!-- Subtle wall socket bottom-right -->
+          <g id="wall-plug" class="part" data-part="psu">
+            <rect x="896" y="410" width="58" height="58" rx="10" class="m-metal-lt" />
+            <circle cx="916" cy="432" r="4.5" fill="var(--i-chip)" />
+            <circle cx="934" cy="432" r="4.5" fill="var(--i-chip)" />
+            <circle cx="925" cy="448" r="4.5" fill="var(--i-chip)" />
+            <text x="925" y="402" text-anchor="middle" class="t-xs t-mut">Wall AC</text>
+          </g>
+
+          <!-- ================= CABLES (Base layer) ================= -->
+          <!-- AC Cord: Wall -> PSU -->
+          <path id="wire-ac" d="M 896 440 H 832 V 426 H 796" class="wire-base" />
+          <!-- Standby 5VSB: PSU -> Motherboard bottom -> Power Button -->
+          <path id="wire-sb" d="M 730 378 V 338 H 630 V 142 H 492" class="wire-base" />
+          <!-- Power button signal: PWR_BTN -> Motherboard -->
+          <path id="wire-sw" d="M 492 126 H 592 V 220 H 630" class="wire-base" />
+          <!-- Main PSU 12V/5V/3.3V -> CPU, RAM, SSD -->
+          <path id="wire-main-mb" d="M 678 378 V 342 H 604 V 206 H 644" class="wire-base" />
+          <path id="wire-main-ram" d="M 604 206 H 742 V 230" class="wire-base" />
+          <path id="wire-main-ssd" d="M 604 318 H 642" class="wire-base" />
+          <!-- Keyboard USB -> Motherboard / CPU -->
+          <path id="wire-kb" d="M 278 446 H 460 V 310 H 542 V 206 H 628" class="wire-base" />
+          <!-- CPU <-> RAM short fast traces -->
+          <path id="wire-cpu-ram" d="M 716 196 H 750" class="wire-base" />
+          <!-- BIOS -> CPU -->
+          <path id="wire-bios" d="M 610 256 H 644 V 230" class="wire-base" />
+          <!-- CPU <-> SSD -->
+          <path id="wire-ssd" d="M 678 232 V 298" class="wire-base" />
+          <!-- GPU / CPU -> Monitor video cable -->
+          <path id="wire-mon" d="M 556 176 H 442 V 228 H 378" class="wire-base" />
+
+          <!-- Animated glowing wire overlays (controlled by JS classes) -->
+          <path d="M 896 440 H 832 V 426 H 796" class="flow-glow pow flow-ac" />
+          <path d="M 730 378 V 338 H 630 V 142 H 492" class="flow-glow pow flow-sb" />
+          <path d="M 492 126 H 592 V 220 H 630" class="flow-glow sig flow-sw" />
+          <path d="M 678 378 V 342 H 604 V 206 H 644" class="flow-glow pow flow-main" />
+          <path d="M 604 206 H 742 V 230" class="flow-glow pow flow-main" />
+          <path d="M 604 318 H 642" class="flow-glow pow flow-main" />
+          <path d="M 610 256 H 644 V 230" class="flow-glow sig flow-bios" />
+          <path d="M 678 232 V 298" class="flow-glow dat flow-ssd" />
+          <path d="M 716 196 H 750" class="flow-glow dat flow-ram" />
+          <path d="M 556 176 H 442 V 228 H 378" class="flow-glow dat flow-mon" />
+
+          <!-- ================= MONITOR (Left) ================= -->
+          <g class="part" data-part="monitor" tabindex="0" role="button" aria-label="Monitor screen">
+            <!-- Stand -->
+            <rect x="200" y="344" width="38" height="46" rx="4" class="m-metal2" />
+            <rect x="148" y="384" width="142" height="14" rx="7" class="m-metal2" />
+            <!-- Frame -->
+            <rect x="44" y="88" width="348" height="262" rx="16" class="m-chip" />
+            <rect x="58" y="102" width="320" height="222" rx="9" id="mon-screen" class="mon-screen-off" />
+
+            <!-- Off state -->
+            <g id="mon-off-g">
+              <circle cx="218" cy="213" r="6" fill="#2A3744" />
+              <text x="218" y="238" text-anchor="middle" font-size="12" fill="#475569" font-weight="600">Screen Off</text>
+            </g>
+
+            <!-- BIOS / POST Booting state -->
+            <g id="mon-bios-g" opacity="0">
+              <rect x="188" y="148" width="60" height="60" rx="14" fill="#16654F" />
+              <text x="218" y="185" text-anchor="middle" font-size="18" font-weight="800" fill="#F7C45A">PC</text>
+              <text x="218" y="234" text-anchor="middle" font-size="12.5" font-weight="700" fill="#E2E8F0">BIOS checking parts...</text>
+              <text x="218" y="254" text-anchor="middle" class="mono" font-size="11" fill="#34D399" id="mon-boot-sub">CPU OK • RAM OK • SSD OK</text>
+              <rect x="138" y="268" width="160" height="8" rx="4" fill="#1E293B" />
+              <rect x="138" y="268" width="40" height="8" rx="4" fill="#34D399" id="mon-boot-bar" />
+            </g>
+
+            <!-- Desktop Ready / Live Notepad state -->
+            <g id="mon-on-g" opacity="0">
+              <!-- Top bar of mini OS -->
+              <rect x="58" y="102" width="320" height="26" rx="6" fill="#0C4A3A" />
+              <text x="72" y="119" font-size="11" font-weight="700" fill="#E2F8F0">My Desktop — Ready</text>
+              <circle cx="352" cy="115" r="4.5" fill="#34D399" />
+              <circle cx="366" cy="115" r="4.5" fill="#F59E0B" />
+
+              <!-- Mini Notepad Window -->
+              <rect x="74" y="140" width="288" height="148" rx="9" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" />
+              <rect x="74" y="140" width="288" height="24" rx="8" fill="#E2E8F0" />
+              <text x="86" y="156" font-size="10.5" font-weight="700" fill="#1E293B" id="mon-win-title">📝 Notepad (in RAM)</text>
+              <text x="350" y="156" text-anchor="end" font-size="9.5" font-weight="800" fill="#B45309" id="mon-unsaved-tag">UNSAVED</text>
+              <foreignObject x="82" y="170" width="272" height="110">
+                <div xmlns="http://www.w3.org/1999/xhtml" class="mon-notepad" id="mon-notepad">
+                  <span class="mon-placeholder">Type in the box on the right →</span>
+                </div>
+              </foreignObject>
+
+              <!-- Taskbar -->
+              <rect x="58" y="300" width="320" height="24" rx="6" fill="#0A352A" />
+              <text x="218" y="316" text-anchor="middle" font-size="10" font-weight="700" fill="#99F6E4" id="mon-task-txt">RAM Active • SSD Ready</text>
+            </g>
+
+            <!-- Monitor Power LED -->
+            <circle cx="364" cy="336" r="4" id="mon-led" fill="#475569" />
+            <text x="218" y="76" text-anchor="middle" class="t-sm t-mut">Monitor</text>
+            <rect class="hl" x="40" y="84" width="356" height="270" rx="18" />
+          </g>
+
+          <!-- ================= KEYBOARD (Bottom Left) ================= -->
+          <g class="part" data-part="keyboard" tabindex="0" role="button" aria-label="Keyboard">
+            <rect x="52" y="424" width="234" height="46" rx="10" class="m-panel" id="kb-body" />
+            <!-- Keys grid -->
+            <g id="kb-keys">
+              <rect x="64" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="82" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="100" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="118" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="136" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="154" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="172" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="190" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="208" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="226" y="432" width="14" height="10" rx="2" class="key-c" />
+              <rect x="244" y="432" width="30" height="10" rx="2" class="key-c" />
+              <rect x="64" y="446" width="22" height="10" rx="2" class="key-c" />
+              <rect x="90" y="446" width="14" height="10" rx="2" class="key-c" />
+              <rect x="108" y="446" width="14" height="10" rx="2" class="key-c" />
+              <rect x="126" y="446" width="14" height="10" rx="2" class="key-c" />
+              <rect x="144" y="446" width="14" height="10" rx="2" class="key-c" />
+              <rect x="162" y="446" width="14" height="10" rx="2" class="key-c" />
+              <rect x="180" y="446" width="14" height="10" rx="2" class="key-c" />
+              <rect x="198" y="446" width="14" height="10" rx="2" class="key-c" />
+              <rect x="216" y="446" width="14" height="10" rx="2" class="key-c" />
+              <rect x="234" y="446" width="40" height="10" rx="2" class="key-c" />
+              <rect x="104" y="458" width="110" height="7" rx="2" class="key-c" />
+            </g>
+            <text x="169" y="416" text-anchor="middle" class="t-sm t-mut">Keyboard</text>
+            <rect class="hl" x="48" y="420" width="242" height="54" rx="12" />
+          </g>
+
+          <!-- ================= PC TOWER CUTAWAY (Right) ================= -->
+          <rect x="476" y="70" width="388" height="404" rx="18" class="m-case" />
+          <rect x="494" y="88" width="352" height="368" rx="12" class="m-cavity" />
+          <text x="670" y="59" text-anchor="middle" class="t-sm t-mut">System Unit (Tower Cutaway)</text>
+
+          <!-- Power Button on Tower Front-Left -->
+          <g class="part pwr-btn-svg" id="svg-pwr-btn" data-part="power-button" tabindex="0" role="button" aria-label="Press computer power button">
+            <rect x="458" y="108" width="36" height="52" rx="10" class="m-chip" id="pwr-btn-box" />
+            <circle cx="476" cy="134" r="11" fill="none" stroke="#94A3B8" stroke-width="2.5" id="pwr-btn-ring" />
+            <line x1="476" y1="121" x2="476" y2="132" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" id="pwr-btn-line" />
+            <rect class="hl" x="454" y="104" width="44" height="60" rx="12" />
+          </g>
+          <text x="450" y="138" text-anchor="end" class="t-xs" fill="var(--ink-2)" id="pwr-hint-lbl">Power</text>
+
+          <!-- Motherboard (Green PCB) -->
+          <g class="part" data-part="motherboard" tabindex="0" role="button" aria-label="Motherboard">
+            <rect x="526" y="114" width="298" height="242" rx="12" class="m-board" />
+            <text x="542" y="134" font-size="10.5" font-weight="800" fill="rgba(255,255,255,.85)" letter-spacing=".06em">MOTHERBOARD</text>
+            <rect class="hl" x="522" y="110" width="306" height="250" rx="14" />
+          </g>
+
+          <!-- Case Fan (spins when ON!) -->
+          <g class="part" data-part="cooling" tabindex="0" role="button" aria-label="Cooling fan">
+            <rect x="536" y="146" width="52" height="52" rx="10" fill="var(--i-chip)" stroke="var(--i-chip-edge)" stroke-width="1.5" />
+            <g id="fan-blades">
+              <circle cx="562" cy="172" r="19" fill="#2A3744" />
+              <ellipse cx="562" cy="160" rx="5" ry="9" fill="#94A3B8" />
+              <ellipse cx="562" cy="184" rx="5" ry="9" fill="#94A3B8" />
+              <ellipse cx="550" cy="172" rx="9" ry="5" fill="#94A3B8" />
+              <ellipse cx="574" cy="172" rx="9" ry="5" fill="#94A3B8" />
+              <circle cx="562" cy="172" r="4.5" fill="#1E252D" />
+            </g>
+            <text x="562" y="211" text-anchor="middle" font-size="9.5" font-weight="700" fill="rgba(255,255,255,.85)">Fan</text>
+          </g>
+
+          <!-- BIOS Chip -->
+          <g class="part" data-part="bios" tabindex="0" role="button" aria-label="BIOS firmware chip">
+            <rect x="550" y="236" width="60" height="40" rx="6" class="m-chip" id="box-bios" />
+            <text x="580" y="255" text-anchor="middle" font-size="11" font-weight="800" fill="#E2E8F0">BIOS</text>
+            <text x="580" y="268" text-anchor="middle" font-size="8.8" fill="#94A3B8">Startup</text>
+            <rect class="hl" x="546" y="232" width="68" height="48" rx="8" />
+          </g>
+
+          <!-- CPU -->
+          <g class="part" data-part="cpu" tabindex="0" role="button" aria-label="CPU processor">
+            <rect x="634" y="152" width="84" height="82" rx="10" class="m-chip" id="box-cpu" />
+            <text x="676" y="188" text-anchor="middle" font-size="18" font-weight="800" fill="#F8FAFC">CPU</text>
+            <text x="676" y="206" text-anchor="middle" font-size="9.5" font-weight="700" fill="#94A3B8" id="cpu-state-txt">Idle</text>
+            <text x="676" y="224" text-anchor="middle" font-size="8.8" fill="#34D399" id="cpu-sub-txt">Brain</text>
+            <rect class="hl" x="630" y="148" width="92" height="90" rx="12" />
+          </g>
+
+          <!-- RAM Sticks (Temporary Memory — Click to ZOOM INSIDE!) -->
+          <g class="part" data-part="ram" tabindex="0" role="button" aria-label="RAM temporary memory. Click to zoom inside!">
+            <rect x="746" y="138" width="66" height="148" rx="9" fill="#0F1F1A" stroke="#3FB68A" stroke-width="1.8" id="box-ram" />
+            <text x="779" y="154" text-anchor="middle" font-size="10.5" font-weight="800" fill="#6EE7B7">RAM</text>
+            <text x="779" y="165" text-anchor="middle" font-size="7.2" font-weight="800" fill="#FBBF24">CLICK TO ZOOM</text>
+            <!-- 6 visual memory cells that fill up live as you type! -->
+            <g id="ram-svg-cells">
+              <rect x="754" y="174" width="50" height="15" rx="3" class="ram-cell" />
+              <rect x="754" y="192" width="50" height="15" rx="3" class="ram-cell" />
+              <rect x="754" y="210" width="50" height="15" rx="3" class="ram-cell" />
+              <rect x="754" y="228" width="50" height="15" rx="3" class="ram-cell" />
+              <rect x="754" y="246" width="50" height="15" rx="3" class="ram-cell" />
+              <rect x="754" y="264" width="50" height="15" rx="3" class="ram-cell" />
+            </g>
+            <rect class="hl" x="742" y="134" width="74" height="156" rx="11" />
+          </g>
+
+          <!-- SSD (Permanent Storage!) -->
+          <g class="part" data-part="ssd" tabindex="0" role="button" aria-label="SSD permanent storage">
+            <rect x="634" y="294" width="174" height="50" rx="8" class="m-chip" id="box-ssd" />
+            <text x="650" y="315" font-size="12" font-weight="800" fill="#34D399">SSD (Permanent)</text>
+            <text x="650" y="331" font-size="9.5" fill="#94A3B8" id="ssd-svg-txt">OS ready • 0 files saved</text>
+            <circle cx="792" cy="319" r="5" fill="#475569" id="ssd-led" />
+            <rect class="hl" x="630" y="290" width="182" height="58" rx="10" />
+          </g>
+
+          <!-- PSU (Power Supply Unit) -->
+          <g class="part" data-part="psu" tabindex="0" role="button" aria-label="Power supply unit">
+            <rect x="614" y="378" width="186" height="66" rx="10" class="m-chip" id="box-psu" />
+            <text x="707" y="406" text-anchor="middle" font-size="14" font-weight="800" fill="#E2E8F0">PSU (Power Supply)</text>
+            <text x="707" y="426" text-anchor="middle" font-size="10" font-weight="700" fill="#5DB2FF" id="psu-state-txt">Standby (5V)</text>
+            <rect class="hl" x="610" y="374" width="194" height="74" rx="12" />
+          </g>
+
+          <!-- Dynamic travelling dots injected here by JS -->
+          <g id="fx-layer" pointer-events="none"></g>
+        </svg>
+      </section>
+
+      <!-- Bottom Playback / Boot Controls (exact inside-the-computer feel) -->
+      <div class="stage-bar">
+        <div class="pb-row">
+          <button class="btn btn-p" id="btn-power" type="button">Power On</button>
+          <button class="btn icon" id="btn-prev" type="button" title="Previous boot step" aria-label="Previous step">‹</button>
+          <button class="btn icon" id="btn-play" type="button" title="Play / Pause boot walkthrough" aria-label="Play or pause">▶</button>
+          <button class="btn icon" id="btn-next" type="button" title="Next boot step" aria-label="Next step">›</button>
+          <button class="btn" id="btn-reset" type="button">↺ Reset</button>
+        </div>
+
+        <div class="spd-row">
+          <span class="spd-lbl">Speed</span>
+          <button class="spd-btn" data-ms="1800" type="button">0.5×</button>
+          <button class="spd-btn active" data-ms="1100" type="button">1×</button>
+          <button class="spd-btn" data-ms="550" type="button">2×</button>
+        </div>
+      </div>
+
+      <!-- Detailed Inside-RAM Overlay View (opens when user clicks RAM!) -->
+      <div id="ram-detail-view" class="rd-overlay" hidden aria-label="Detailed inside RAM binary and capacitor simulation"></div>
+    </div>
+
+    <!-- Right: Live Test Input + RAM Cells + SSD Saved Files + Step Log -->
+    <aside class="panel" aria-label="Live memory test and step guide">
+      <div class="panel-inner">
+        <!-- LIVE TEST BOX: Type -> RAM -> Save to SSD -->
+        <section class="test-card" id="test-card">
+          <div class="tc-head">
+            <h2>🧪 Test: Type → RAM → Save</h2>
+            <span class="tc-lock" id="tc-lock">Turn PC ON first!</span>
+          </div>
+
+          <label class="field-lbl" for="type-input">Type anything here (watches each letter go to RAM):</label>
+          <input id="type-input" class="type-input" type="text" maxlength="24" placeholder="e.g. Hello PC!" autocomplete="off" disabled>
+
+          <div class="save-row">
+            <input id="file-name" class="fname-input" type="text" value="notes.txt" maxlength="16" aria-label="File name" disabled>
+            <button class="btn btn-p save-btn" id="btn-save" type="button" disabled>💾 Save to SSD</button>
+          </div>
+
+          <!-- RAM Live Bytes Grid -->
+          <div class="mem-block ram-box">
+            <div class="mb-head">
+              <b>RAM (Temporary Memory)</b>
+              <button type="button" class="open-btn" id="btn-zoom-ram" title="Zoom inside RAM to see binary & capacitors!">🔍 Look Inside</button>
+            </div>
+            <div class="byte-grid" id="ram-grid">
+              <div class="mem-empty">Power off — RAM is empty.</div>
+            </div>
+          </div>
+
+          <!-- SSD Permanent Files -->
+          <div class="mem-block ssd-box">
+            <div class="mb-head">
+              <b>SSD (Permanent Storage)</b>
+              <span class="mb-badge good">Kept when OFF!</span>
+            </div>
+            <div class="ssd-files" id="ssd-files">
+              <div class="mem-empty">No user file saved yet.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Clicked Part Explanation OR Boot Step Log -->
+        <section class="info-card" id="info-card"></section>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="js/ram-detail.js"></script>
+<script src="js/pc-sim.js"></script>
+</body>
+</html>
